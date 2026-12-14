@@ -27,6 +27,14 @@ describe('validate()', () => {
       expect(result.rfc).toBe(RFC_PERSONA_FISICA);
     });
 
+    it.each([
+      ['GODE560229GRA', '29 de febrero de 1956'],
+      ['GODE000229GR4', '29 de febrero de 2000'],
+      ['BMC960229IF8', '29 de febrero de 1996 (persona moral)'],
+    ])('acepta RFC con 29 de febrero en anio bisiesto %s (%s)', rfc => {
+      expect(validate(rfc).isValid).toBe(true);
+    });
+
     it('siempre retorna el objeto con la propiedad rfc aunque sea invalido', () => {
       const result = validate('invalido');
       expect(result).toHaveProperty('isValid');
@@ -56,6 +64,19 @@ describe('validate()', () => {
 
     it('rechaza RFC con dia imposible (00)', () => {
       expect(validate('GODE561200GR8').isValid).toBe(false);
+    });
+
+    // Fechas que no existen en el calendario, con digito verificador correcto
+    // para que solo la fecha las invalide
+    it.each([
+      ['GODE560230GR8', '30 de febrero'],
+      ['GODE560231GR4', '31 de febrero'],
+      ['GODE560431GR3', '31 de abril'],
+      ['GODE550229GR7', '29 de febrero en anio no bisiesto'],
+      ['BMC860230IF4', '30 de febrero (persona moral)'],
+      ['BMC860431IFA', '31 de abril (persona moral)'],
+    ])('rechaza RFC con fecha inexistente %s (%s)', rfc => {
+      expect(validate(rfc).isValid).toBe(false);
     });
 
     it('rechaza RFC con digito verificador incorrecto', () => {

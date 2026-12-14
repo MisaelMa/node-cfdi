@@ -15,11 +15,13 @@ const parseInput = (input: string) => {
 
 const validateDate = (rfc: string) => {
   const dateStr = rfc.slice(0, -3).slice(-6);
-  const year = dateStr.slice(0, 2);
-  const month = dateStr.slice(2, 4);
-  const day = dateStr.slice(4, 6);
-  const date = new Date(`20${year}-${month}-${day}`);
-  return !isNaN(date.getTime());
+  const year = 2000 + Number(dateStr.slice(0, 2));
+  const month = Number(dateStr.slice(2, 4));
+  const day = Number(dateStr.slice(4, 6));
+  // new Date('2023-02-30') no es NaN (se recorre al 2 de marzo), asi que se
+  // comprueba que el dia y el mes no se hayan recorrido.
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 };
 
 const validateVerificationDigit = (rfc: string) => {

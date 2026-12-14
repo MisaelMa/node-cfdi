@@ -44,6 +44,11 @@ describe('Rfc.of()', () => {
   it('lanza InvalidRfcError con cadena vacia', () => {
     expect(() => Rfc.of('')).toThrow(InvalidRfcError);
   });
+
+  it('lanza InvalidRfcError con fecha inexistente (31 de febrero)', () => {
+    // Digito verificador correcto: solo la fecha lo invalida
+    expect(() => Rfc.of('GODE560231GR4')).toThrow(InvalidRfcError);
+  });
 });
 
 describe('Rfc.parse()', () => {
