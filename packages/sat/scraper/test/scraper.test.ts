@@ -1,8 +1,18 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import { SatPortal } from '../src/SatPortal';
 import { TipoAutenticacion } from '../src/types';
 
+const CERTS_DIR = resolve(__dirname, '../../../files/certificados');
+const CER_PEM = resolve(CERTS_DIR, 'LAN7008173R5.cer.pem');
+const KEY_PEM = resolve(CERTS_DIR, 'LAN7008173R5.key.pem');
+
 describe('SatPortal', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it('puede instanciarse con configuracion por defecto', () => {
     const portal = new SatPortal();
     expect(portal).toBeInstanceOf(SatPortal);
@@ -53,5 +63,35 @@ describe('SatPortal', () => {
   it('exporta TipoAutenticacion con los valores correctos', () => {
     expect(TipoAutenticacion.FIEL).toBe('fiel');
     expect(TipoAutenticacion.CIEC).toBe('ciec');
+  });
+
+  it('el login con FIEL lanza un error antes de conectarse', async () => {
+    // Anota a donde iba cada peticion y si llevaba la llave privada.
+    const peticiones: { url: string; llevaLaLlave: boolean }[] = [];
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      peticiones.push({
+        url,
+        llevaLaLlave: String(init.body).includes('PRIVATE'),
+      });
+      return new Response('', { status: 200 });
+    });
+    // `.invalid` nunca resuelve (RFC 2606): aunque el doble de `fetch`
+    // fallara, la llave de prueba no saldria de la maquina.
+    const portal = new SatPortal({ baseUrl: 'https://sat.invalid' });
+
+    const resultado = await portal
+      .login({
+        tipo: TipoAutenticacion.FIEL,
+        certificatePem: readFileSync(CER_PEM, 'ascii'),
+        privateKeyPem: readFileSync(KEY_PEM, 'ascii'),
+        password: '',
+      })
+      .then(
+        () => 'inicio sesion',
+        (error: Error) => error.message
+      );
+
+    expect(peticiones).toEqual([]);
+    expect(resultado).toContain('FIEL no esta disponible');
   });
 });

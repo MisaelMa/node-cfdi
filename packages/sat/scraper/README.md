@@ -1,6 +1,8 @@
 # @sat/scraper
 
-This package provides an HTTP client for the SAT **Portal CFDI** (`portalcfdi.facturaelectronica.sat.gob.mx`): it logs in with **CIEC** (RFC + password) or **FIEL** (PEM certificate and private key), keeps session **cookies**, and can **query issued/received CFDIs** for a date range by posting the portal form and parsing the HTML result table.
+This package provides an HTTP client for the SAT **Portal CFDI** (`portalcfdi.facturaelectronica.sat.gob.mx`): it logs in with **CIEC** (RFC + password), keeps session **cookies**, and can **query issued/received CFDIs** for a date range by posting the portal form and parsing the HTML result table.
+
+**FIEL** login is not available yet: it needs the portal's challenge signed with the private key, which is not implemented. Until then `login` throws for FIEL credentials before opening any connection, so the private key never leaves your machine.
 
 ## Installation
 
@@ -25,14 +27,6 @@ const sesion = await portal.login({
   password: 'your-ciec',
 });
 
-// FIEL (PEM strings)
-const sesionFiel = await portal.login({
-  tipo: TipoAutenticacion.FIEL,
-  certificatePem: '-----BEGIN CERTIFICATE-----...',
-  privateKeyPem: '-----BEGIN PRIVATE KEY-----...',
-  password: '',
-});
-
 const cfdis = await portal.consultarCfdis(sesion, {
   fechaInicio: '2024-01-01',
   fechaFin: '2024-01-31',
@@ -49,7 +43,7 @@ await portal.logout(sesion);
 | `SatPortal` | class | Portal client: `login`, `consultarCfdis`, `logout`. |
 | `TipoAutenticacion` | enum | `CIEC` (`'ciec'`), `FIEL` (`'fiel'`). |
 | `CredencialCIEC` | interface | RFC + password for CIEC login. |
-| `CredencialFIEL` | interface | PEM cert/key (+ password field on type). |
+| `CredencialFIEL` | interface | PEM cert/key (+ password field on type). Not usable yet: `login` throws. |
 | `CredencialPortal` | type | Union of CIEC and FIEL credentials. |
 | `SesionSAT` | interface | Session state: `cookies`, `rfc`, `authenticated`, `expiresAt`, optional `csrfToken`. |
 | `ConsultaCfdiParams` | interface | Date range and optional RFC / filters for CFDI query. |
