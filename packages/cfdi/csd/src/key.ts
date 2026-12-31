@@ -1,9 +1,9 @@
 /** @deprecated Use PrivateKey class instead */
 import * as crypto from 'crypto';
 
-import { pkcs8 } from '@clir/openssl';
 import pkg from 'node-forge';
 import { readFileSync } from 'fs';
+import { PrivateKey } from './PrivateKey';
 
 const { pki, util, md } = pkg;
 // import { pki, util, md } from 'node-forge';
@@ -33,16 +33,17 @@ export const setFile = (keyfile: string, pass?: string) => {
 };
 
 export const getPem = (options = { begin: false }): string => {
-  const cli = pkcs8
-    .inform('DER')
-    .in(file)
-    .outform('PEM')
-    .passin(`pass:${password}`);
   try {
     const { begin } = options;
     let pem = '';
     if (isKey) {
-      pem = cli.run();
+      // La llave se abre en este mismo proceso. Antes se llamaba a
+      // `openssl pkcs8 -passin pass:...` y la contraseña quedaba a la vista
+      // de cualquier usuario de la máquina en la lista de procesos.
+      // Se quita el salto de línea final para devolver lo mismo que antes.
+      pem = PrivateKey.fromFileSync(file, password)
+        .toPem()
+        .replace(/\r?\n$/, '');
     } else {
       pem = readFileSync(file, 'ascii');
     }
@@ -52,8 +53,8 @@ export const getPem = (options = { begin: false }): string => {
       return pem;
     }
   } catch (e) {
-    const keyPem = cli.cli();
-    throw new Error(keyPem);
+    const motivo = e instanceof Error ? e.message : String(e);
+    throw new Error(`No se pudo leer la llave privada ${file}: ${motivo}`);
   }
 };
 

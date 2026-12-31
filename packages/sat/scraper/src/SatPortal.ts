@@ -1,6 +1,5 @@
 import type {
   CredencialPortal,
-  CredencialFIEL,
   SesionSAT,
   ConsultaCfdiParams,
   CfdiConsultaResult,
@@ -16,8 +15,10 @@ const DEFAULT_USER_AGENT =
 /**
  * Cliente para interactuar con el portal del SAT via scraping HTTP.
  *
- * Soporta autenticacion con CIEC o FIEL para acceder a servicios como
+ * Soporta autenticacion con CIEC para acceder a servicios como
  * consulta de CFDIs, descarga de CSF, opinion de cumplimiento, etc.
+ * El login con FIEL lanza un error mientras no se implemente la firma
+ * del reto del portal.
  *
  * @example
  * ```typescript
@@ -53,7 +54,7 @@ export class SatPortal {
     if (credencial.tipo === TipoAutenticacion.CIEC) {
       return this._loginCIEC(credencial.rfc, credencial.password);
     }
-    return this._loginFIEL(credencial);
+    return this._loginFIEL();
   }
 
   /**
@@ -116,33 +117,17 @@ export class SatPortal {
     };
   }
 
-  private async _loginFIEL(
-    credencial: CredencialFIEL
-  ): Promise<SesionSAT> {
-    const loginUrl = `${this._baseUrl}/nidp/wsfed/ep?id=SATx509Custom&sid=0&option=credential`;
-
-    const response = await this._fetchWithTimeout(loginUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': this._userAgent,
-      },
-      body: new URLSearchParams({
-        credentialToken: credencial.certificatePem,
-        credentialSecret: credencial.privateKeyPem,
-        option: 'credential',
-      }).toString(),
-      redirect: 'manual',
-    });
-
-    const cookies = this._extractCookies(response);
-
-    return {
-      cookies,
-      rfc: '',
-      authenticated: response.status === 302 || response.status === 200,
-      expiresAt: new Date(Date.now() + 30 * 60 * 1000),
-    };
+  /**
+   * El login con FIEL se hace firmando un reto del portal con la llave
+   * privada, y esa firma todavia no esta implementada. Este metodo enviaba
+   * la llave privada en el POST: ahora lanza un error antes de abrir
+   * cualquier conexion, porque la llave nunca debe salir de la maquina.
+   */
+  private async _loginFIEL(): Promise<SesionSAT> {
+    throw new Error(
+      'El login con FIEL no esta disponible: falta firmar el reto del ' +
+        'portal, y la llave privada no debe enviarse. Usa CIEC por ahora'
+    );
   }
 
   private _validateSesion(sesion: SesionSAT): void {
